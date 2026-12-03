@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Эрүүл Амьдрал эмнэлэг</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="extras.css">
+</head>
+<body>
+<div id="loader"><span>❤️</span></div>
+
+<section id="auth">
+  <div class="auth-box">
+    <h1>🏥 Эрүүл Амьдрал эмнэлэг</h1>
+    <div class="tabs">
+      <button type="button" id="tabP" class="on">Өвчтөн</button>
+      <button type="button" id="tabD">Эмч</button>
+    </div>
+    <form id="authForm">
+      <input id="fName" placeholder="Овог нэр" autocomplete="name">
+      <input id="fPhone" placeholder="Утасны дугаар (8 орон)" inputmode="numeric">
+      <select id="fDoctor"></select>
+      <input id="fPass" type="password" placeholder="Нууц үг">
+      <div class="err" id="authErr"></div>
+      <button class="btn" id="authBtn">Нэвтрэх</button>
+    </form>
+    <button type="button" class="link" id="switchMode">Шинээр бүртгүүлэх</button>
+    <p class="hint" id="docHint">Туршилтын эмчийн нууц үг: <b>1234</b></p>
+  </div>
+</section>
+
+<div id="app" hidden>
+  <header>
+    <b>🏥 Эрүүл Амьдрал эмнэлэг</b>
+    <div><span id="who"></span><button class="btn light small" id="logout">Гарах</button></div>
+  </header>
+
+  <main id="patientView">
+    <h2>Тасгаа сонгоно уу</h2>
+    <div class="grid" id="depts"></div>
+    <div id="doctorSection" hidden>
+      <h2 id="deptTitle"></h2>
+      <div class="grid" id="doctors"></div>
+    </div>
+    <h2>Миний авсан цагууд</h2>
+    <div class="panel" id="myBookings"></div>
+  </main>
+
+  <main id="doctorView">
+    <h2>Миний өвчтөнүүд</h2>
+    <div id="patients"></div>
+  </main>
+</div>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="modal">
+    <div class="modal-head">
+      <div><h2 id="mName"></h2><p id="mInfo"></p></div>
+      <button class="x" id="mClose" aria-label="Хаах">✕</button>
+    </div>
+    <h3>1. Сар сонгох</h3>
+    <select id="month"></select>
+    <div id="dayBox" hidden><h3>2. Өдөр сонгох</h3><div class="days" id="days"></div></div>
+    <div id="timeBox" hidden>
+      <h3>3. Цаг сонгох</h3>
+      <div class="times" id="times"></div>
+      <div class="legend">
+        <span><i style="background:var(--green)"></i>Сул</span>
+        <span><i style="background:var(--red)"></i>Захиалагдсан</span>
+        <span><i style="background:var(--blue)"></i>Таны цаг</span>
+        <span><i style="background:#a9b6bd"></i>Өнгөрсөн</span>
+      </div>
+      <button class="btn" id="confirm" style="width:100%;margin-top:16px" disabled>Цаг баталгаажуулах</button>
+    </div>
+  </div>
+</div>
+
+<div id="dock" hidden>
+  <div id="windows"></div>
+  <button id="launch" aria-label="Чат">💬<span class="badge" id="total" hidden></span></button>
+</div>
+<div id="contacts" hidden></div>
+<div id="toasts"></div>
+
+<script>
+// ===== Өгөгдөл =====
+const DEPTS = [
+  {id:"dotor", name:"Дотор", icon:"🩺", docs:["Бат Энхжаргал","Дорж Сарантуяа","Ганбат Тэмүүлэн","Пүрэв Оюунчимэг","Сүх Мөнхбат"]},
+  {id:"zurh",  name:"Зүрх судас", icon:"❤️", docs:["Нямдорж Анхбаяр","Цэрэн Болормаа","Эрдэнэ Ганзориг","Очир Нарантуяа","Баяр Идэрбат"]},
+  {id:"shud",  name:"Шүд", icon:"🦷", docs:["Лхагва Номин","Жаргал Билгүүн","Даваа Уранчимэг","Мөнх Хулан","Алтан Очирбат"]},
+  {id:"chhh",  name:"Чих хамар хоолой", icon:"👂", docs:["Содном Энхтуяа","Чулуун Батбаяр","Равдан Солонго","Төмөр Амарсанаа","Гомбо Дэлгэрмаа"]},
+  {id:"gemtel",name:"Гэмтэл", icon:"🦴", docs:["Отгон Эрхэмбаяр","Дамдин Золбоо","Баасан Түвшинбаяр","Шагдар Ариунаа","Намсрай Ганболд"]},
+  {id:"mes",   name:"Мэс засал", icon:"🏥", docs:["Лувсан Баттулга","Содов Мөнхзул","Гүррагчаа Эрдэнэбат","Цогт Отгонбаяр","Жамсран Туяа"]}
+];
+const DOCTORS = [];
+DEPTS.forEach((d, i) => d.docs.forEach((name, j) => DOCTORS.push({
+  id: "d" + (i * 5 + j + 1), name, dept: d.id, deptName: d.name,
+  phone: "99" + String(110000 + (i * 5 + j + 1) * 137).slice(0, 6)
+})));
+const TIMES = ["09:00","09:30","10:00","10:30","11:00","11:30","14:00","14:30","15:00","15:30","16:00","16:30"];
+const MONTHS = ["1","2","3","4","5","6","7","8","9","10","11","12"].map(m => m + "-р сар");
+
+// ===== Туслах функцууд =====
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad = n => String(n).padStart(2, "0");
+const ymd = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+const doctor = id => DOCTORS.find(d => d.id === id);
+const KEY = "hospitalDB";
+function load() {
+  try { const d = JSON.parse(localStorage.getItem(KEY)); if (d) return d; } catch (e) {}
+  return { users: [], bookings: [], messages: [] };
+}
+function save(db) { localStorage.setItem(KEY, JSON.stringify(db)); }
+// Жишээ болгож зарим цагийг "бусад хүн авсан" гэж харуулна
+function demoBusy(docId, date, time) {
+  let h = 0;
+  for (const c of docId + date + time) h = (h * 31 + c.charCodeAt(0)) % 1000003;
+  return h % 5 === 0;
+}
+
+let me = null;                 // нэвтэрсэн хэрэглэгч (таб бүрд тусдаа)
+let role = "patient", register = false;
+let curDept = null, curDoc = null, curDate = null, curTime = null;
+const openChats = new Map();   // peerId -> {min}
+let seen = new Set();          // мэдэгдэл өгсөн мессежүүд
+
+// ===== Нэвтрэх / бүртгүүлэх =====
+$("fDoctor").innerHTML = '<option value="">Эмчийн нэрээ сонгоно уу</option>' +
+  DEPTS.map(d => `<optgroup label="${d.name}">` +
+    DOCTORS.filter(x => x.dept === d.id).map(x => `<option value="${x.id}">${x.name}</option>`).join("") +
+    "</optgroup>").join("");
+
+function drawAuth() {
+  const p = role === "patient";
+  $("tabP").classList.toggle("on", p);
+  $("tabD").classList.toggle("on", !p);
+  $("fName").hidden = !(p && register);
+  $("fPhone").hidden = !p;
+  $("fDoctor").hidden = p;
+  $("switchMode").hidden = !p;
+  $("docHint").hidden = p;
+  $("authBtn").textContent = p && register ? "Бүртгүүлэх" : "Нэвтрэх";
+  $("switchMode").textContent = register ? "Бүртгэлтэй юу? Нэвтрэх" : "Шинээр бүртгүүлэх";
+  $("authErr").textContent = "";
+}
+$("tabP").onclick = () => { role = "patient"; drawAuth(); };
+$("tabD").onclick = () => { role = "doctor"; drawAuth(); };
+$("switchMode").onclick = () => { register = !register; drawAuth(); };
+
+$("authForm").onsubmit = e => {
+  e.preventDefault();
+  const fail = t => $("authErr").textContent = t;
+  const pass = $("fPass").value;
+  if (role === "doctor") {
+    const d = doctor($("fDoctor").value);
+    if (!d) return fail("Эмчээ сонгоно уу.");
+    if (pass !== "1234") return fail("Нууц үг буруу байна.");
+    return login({ role: "doctor", id: d.id });
+  }
+  const phone = $("fPhone").value.trim(), name = $("fName").value.trim();
+  if (!/^\d{8}$/.test(phone)) return fail("Утасны дугаар 8 оронтой тоо байна.");
+  if (pass.length < 4) return fail("Нууц үг дор хаяж 4 тэмдэгт байна.");
+  const db = load();
+  let u = db.users.find(x => x.phone === phone);
+  if (register) {
+    if (name.length < 2) return fail("Овог нэрээ оруулна уу.");
+    if (u) return fail("Энэ дугаар бүртгэлтэй байна.");
+    u = { id: "p" + phone, name, phone, pass };
+    db.users.push(u); save(db);
+  } else if (!u || u.pass !== pass) {
+    return fail("Дугаар эсвэл нууц үг буруу. Шинэ хэрэглэгч бол бүртгүүлнэ үү.");
+  }
+  login({ role: "patient", id: u.id });
+};
+
+function login(user) {
+  me = user;
+  sessionStorage.setItem("me", JSON.stringify(me));
+  $("authForm").reset();
+  start();
+}
+$("logout").onclick = () => { sessionStorage.removeItem("me"); location.reload(); };
+
+function myName() {
+  if (me.role === "doctor") return "Эмч " + doctor(me.id).name + " · " + doctor(me.id).deptName;
+  return load().users.find(u => u.id === me.id).name;
+}
+
+function start() {
+  $("auth").hidden = true;
+  $("app").hidden = false;
+  $("dock").hidden = false;
+  $("who").textContent = myName();
+  $("patientView").hidden = me.role !== "patient";
+  $("doctorView").hidden = me.role !== "doctor";
+  seen = new Set(load().messages.filter(m => !isUnread(m)).map(m => m.id));
+  if (me.role === "patient") drawDepts();
+  refresh();
+}
+
+// ===== Өвчтөн: тасаг, эмч =====
+function drawDepts() {
+  $("depts").innerHTML = DEPTS.map(d =>
+    `<button class="card ${curDept === d.id ? "on" : ""}" data-dept="${d.id}"><span class="icon">${d.icon}</span><strong>${d.name}</strong><span class="sub">5 эмч</span></button>`).join("");
+}
+$("depts").onclick = e => {
+  const b = e.target.closest("[data-dept]"); if (!b) return;
+  curDept = b.dataset.dept;
+  drawDepts();
+  $("doctorSection").hidden = false;
+  $("deptTitle").textContent = DEPTS.find(d => d.id === curDept).name + " тасгийн эмч нар";
+  $("doctors").innerHTML = DOCTORS.filter(d => d.dept === curDept).map(d =>
+    `<button class="card" data-doc="${d.id}"><span class="icon">🧑‍⚕️</span><strong>${d.name}</strong><span class="sub">📞 ${d.phone}</span></button>`).join("");
+  $("doctorSection").scrollIntoView({ behavior: "smooth" });
+};
+$("doctors").onclick = e => {
+  const b = e.target.closest("[data-doc]"); if (b) openBooking(b.dataset.doc);
+};
+
+// ===== Цаг захиалга =====
+function openBooking(id) {
+  curDoc = id; curDate = curTime = null;
+  const d = doctor(id), now = new Date();
+  $("mName").textContent = d.name;
+  $("mInfo").textContent = d.deptName + " · 📞 " + d.phone;
+  let html = '<option value="">— Сар сонгоно уу —</option>';
+  for (let i = 0; i < 6; i++) {
+    const m = new Date(now.getFullYear(), now.getMonth() + i, 1);
+    html += `<option value="${m.getFullYear()}-${m.getMonth()}">${m.getFullYear()} оны ${MONTHS[m.getMonth()]}</option>`;
+  }
+  $("month").innerHTML = html;
+  $("dayBox").hidden = $("timeBox").hidden = true;
+  $("overlay").hidden = false;
+}
+$("mClose").onclick = () => $("overlay").hidden = true;
+
+$("month").onchange = () => {
+  curDate = curTime = null;
+  $("timeBox").hidden = true;
+  $("dayBox").hidden = !$("month").value;
+  if ($("month").value) drawDays();
+};
+function drawDays() {
+  const [y, m] = $("month").value.split("-").map(Number);
+  const first = (new Date(y, m, 1).getDay() + 6) % 7;   // Даваагаас эхэлнэ
+  const count = new Date(y, m + 1, 0).getDate();
+  const today = ymd(new Date());
+  let html = ["Да","Мя","Лх","Пү","Ба","Бя","Ня"].map(x => `<small>${x}</small>`).join("") + "<span></span>".repeat(first);
+  for (let i = 1; i <= count; i++) {
+    const s = ymd(new Date(y, m, i));
+    html += `<button data-date="${s}" class="${s === curDate ? "on" : ""}" ${s < today ? "disabled" : ""}>${i}</button>`;
+  }
+  $("days").innerHTML = html;
+}
+$("days").onclick = e => {
+  const b = e.target.closest("[data-date]"); if (!b) return;
+  curDate = b.dataset.date; curTime = null;
+  drawDays(); drawTimes();
+  $("timeBox").hidden = false;
+  $("timeBox").scrollIntoView({ behavior: "smooth" });
+};
+function slotState(db, time) {
+  if (new Date(curDate + "T" + time) < new Date()) return "past";
+  const b = db.bookings.find(x => x.doc === curDoc && x.date === curDate && x.time === time);
+  if (b) return b.patient === me.id ? "mine" : "busy";
+  return demoBusy(curDoc, curDate, time) ? "busy" : "free";
+}
+function drawTimes() {
+  const db = load();
+  if (curTime && slotState(db, curTime) !== "free") curTime = null;
+  $("times").innerHTML = TIMES.map(t => {
+    const s = slotState(db, t);
+    return `<button data-time="${t}" class="${s} ${t === curTime ? "on" : ""}" ${s !== "free" ? "disabled" : ""}>${t}</button>`;
+  }).join("");
+  $("confirm").disabled = !curTime;
+}
+$("times").onclick = e => {
+  const b = e.target.closest("[data-time]"); if (!b || b.disabled) return;
+  curTime = b.dataset.time; drawTimes();
+};
+$("confirm").onclick = () => {
+  const db = load();
+  if (!curTime || slotState(db, curTime) !== "free") return drawTimes();
+  if (db.bookings.some(x => x.patient === me.id && x.date === curDate && x.time === curTime))
+    return alert("Та энэ өдөр, цагт өөр эмчид цаг авсан байна.");
+  db.bookings.push({ id: Date.now() + "" + Math.random(), doc: curDoc, patient: me.id, date: curDate, time: curTime });
+  save(db);
+  $("overlay").hidden = true;
+  toast(`✅ ${doctor(curDoc).name} эмчид ${curDate} ${curTime} цаг авлаа.`);
+  openChat(curDoc);
+  refresh();
+};
+
+function drawMyBookings() {
+  const list = load().bookings.filter(b => b.patient === me.id)
+    .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  $("myBookings").innerHTML = list.length ? list.map(b => {
+    const d = doctor(b.doc);
+    return `<div class="row"><div><b>${d.name}</b> · ${d.deptName}<br>📅 ${b.date} ⏰ ${b.time}</div>
+      <div class="acts"><button class="btn small" data-chat="${d.id}">Чат</button><button class="btn light small" data-cancel="${b.id}">Цуцлах</button></div></div>`;
+  }).join("") : "Одоогоор авсан цаг алга.";
+}
+$("myBookings").onclick = e => {
+  const c = e.target.closest("[data-chat]"), x = e.target.closest("[data-cancel]");
+  if (c) openChat(c.dataset.chat);
+  if (x && confirm("Энэ цагийг цуцлах уу?")) {
+    const db = load();
+    db.bookings = db.bookings.filter(b => b.id !== x.dataset.cancel);
+    save(db); refresh();
+  }
+};
+
+// ===== Эмчийн самбар =====
+function drawPatients() {
+  const db = load(), ids = contactIds(db);
+  $("patients").innerHTML = ids.length ? ids.map(id => {
+    const p = db.users.find(u => u.id === id);
+    const times = db.bookings.filter(b => b.doc === me.id && b.patient === id)
+      .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
+      .map(b => `📅 ${b.date} ⏰ ${b.time}`).join("<br>") || "Идэвхтэй цаг алга";
+    const last = db.messages.filter(m => m.patient === id && m.doc === me.id && m.from === "patient").pop();
+    const n = unreadCount(db, id);
+    return `<div class="panel"><div class="row"><div><b>${esc(p.name)}</b> · 📞 ${p.phone}</div>
+      <div class="acts"><button class="btn small" data-chat="${id}">Чатлах ${n ? `<span class="badge">${n}</span>` : ""}</button></div></div>
+      <div class="row"><div>${times}</div></div>
+      ${last ? `<div class="row"><div>💬 Сүүлийн зурвас: ${esc(last.text)}</div></div>` : ""}</div>`;
+  }).join("") : '<div class="panel">Танд цаг авсан өвчтөн одоогоор алга.</div>';
+}
+$("patients").onclick = e => {
+  const c = e.target.closest("[data-chat]"); if (c) openChat(c.dataset.chat);
+};
+
+// ===== Чат =====
+const inThread = (m, peer) => me.role === "patient"
+  ? m.patient === me.id && m.doc === peer
+  : m.doc === me.id && m.patient === peer;
+const forMe = m => me.role === "patient" ? m.patient === me.id : m.doc === me.id;
+const isUnread = m => forMe(m) && m.from !== me.role && !m.read;
+const unreadCount = (db, peer) => db.messages.filter(m => inThread(m, peer) && isUnread(m)).length;
+function contactIds(db) {
+  const other = me.role === "patient" ? "doc" : "patient";
+  return [...new Set([...db.bookings, ...db.messages].filter(forMe).map(x => x[other]))];
+}
+function peerName(db, id) {
+  return me.role === "patient" ? doctor(id).name + " эмч" : (db.users.find(u => u.id === id) || { name: "Устгагдсан" }).name;
+}
+const maxWindows = () => innerWidth <= 700 ? 1 : Math.max(1, Math.min(3, Math.floor((innerWidth - 90) / 300)));
+
+function openChat(peer) {
+  openChats.delete(peer);
+  openChats.set(peer, { min: false });
+  while (openChats.size > maxWindows()) closeChat(openChats.keys().next().value);
+  $("contacts").hidden = true;
+  drawChats();
+  const input = document.querySelector(`.win[data-peer="${peer}"] input`);
+  if (input) input.focus();
+  refresh();
+}
+function closeChat(peer) {
+  openChats.delete(peer);
+  const w = document.querySelector(`.win[data-peer="${peer}"]`);
+  if (w) w.remove();
+}
+function drawChats() {
+  const db = load();
+  let changed = false;
+  openChats.forEach((state, peer) => {
+    let w = document.querySelector(`.win[data-peer="${peer}"]`);
+    if (!w) {
+      w = document.createElement("div");
+      w.className = "win"; w.dataset.peer = peer;
+      w.innerHTML = `<div class="win-head"><span></span><b class="badge" hidden></b><button class="x" aria-label="Хаах">✕</button></div>
+        <div class="msgs"></div><form><input placeholder="Зовиураа бичнэ үү..." maxlength="500"><button class="btn small">➤</button></form>`;
+      if (me.role === "doctor") w.querySelector("input").placeholder = "Хариу бичнэ үү...";
+      w.querySelector(".win-head").onclick = () => { state_(peer).min = !state_(peer).min; drawChats(); refresh(); };
+      w.querySelector(".x").onclick = e => { e.stopPropagation(); closeChat(peer); };
+      w.querySelector("form").onsubmit = e => { e.preventDefault(); send(peer, w.querySelector("input")); };
+      $("windows").appendChild(w);
+    }
+    w.classList.toggle("min", state.min);
+    if (!state.min && !document.hidden) {
+      db.messages.forEach(m => { if (inThread(m, peer) && isUnread(m)) { m.read = true; changed = true; } });
+    }
+    w.querySelector(".win-head span").textContent = peerName(db, peer);
+    const n = unreadCount(db, peer), badge = w.querySelector(".badge");
+    badge.hidden = !n; badge.textContent = n;
+    const box = w.querySelector(".msgs");
+    const msgs = db.messages.filter(m => inThread(m, peer));
+    const html = msgs.length ? msgs.map(m =>
+      `<div class="msg ${m.from === me.role ? "me" : ""}">${esc(m.text)}<small>${m.at}</small></div>`).join("")
+      : `<div class="msg">${me.role === "patient" ? "Сайн байна уу? Зовиуртаа бичнэ үү." : "Зурвас алга."}</div>`;
+    if (box.dataset.html !== html) { box.innerHTML = html; box.dataset.html = html; box.scrollTop = box.scrollHeight; }
+  });
+  if (changed) save(db);
+}
+const state_ = peer => openChats.get(peer);
+function send(peer, input) {
+  const text = input.value.trim(); if (!text) return;
+  const db = load(), now = new Date();
+  db.messages.push({
+    id: Date.now() + "" + Math.random(), text, from: me.role, read: false,
+    doc: me.role === "doctor" ? me.id : peer,
+    patient: me.role === "patient" ? me.id : peer,
+    at: ymd(now) + " " + pad(now.getHours()) + ":" + pad(now.getMinutes())
+  });
+  save(db); input.value = ""; refresh();
+}
+
+$("launch").onclick = () => { $("contacts").hidden = !$("contacts").hidden; };
+$("contacts").onclick = e => {
+  const c = e.target.closest("[data-chat]"); if (c) openChat(c.dataset.chat);
+};
+function drawContacts() {
+  const db = load(), ids = contactIds(db);
+  $("contacts").innerHTML = ids.length ? ids.map(id => {
+    const n = unreadCount(db, id);
+    return `<button data-chat="${id}"><span>${esc(peerName(db, id))}</span>${n ? `<span class="badge">${n}</span>` : ""}</button>`;
+  }).join("") : `<p style="padding:10px">${me.role === "patient" ? "Эхлээд эмчээс цаг авна уу." : "Өвчтөн алга."}</p>`;
+  const total = db.messages.filter(isUnread).length;
+  $("total").hidden = !total; $("total").textContent = total;
+  document.title = (total ? `(${total}) ` : "") + "Эрүүл Амьдрал эмнэлэг";
+}
+
+// ===== Мэдэгдэл =====
+function toast(text, onClick) {
+  const t = document.createElement("div");
+  t.className = "toast"; t.textContent = text;
+  t.onclick = () => { t.remove(); if (onClick) onClick(); };
+  $("toasts").appendChild(t);
+  setTimeout(() => t.remove(), 6000);
+}
+function notify() {
+  const db = load();
+  const fresh = db.messages.filter(m => isUnread(m) && !seen.has(m.id));
+  fresh.forEach(m => {
+    seen.add(m.id);
+    const peer = me.role === "patient" ? m.doc : m.patient;
+    toast(`🔔 ${peerName(db, peer)}: ${m.text.slice(0, 60)}`, () => openChat(peer));
+    // Чатын цонх баруун доод буланд автоматаар гарч ирнэ
+    if (!openChats.has(peer) && openChats.size < maxWindows()) openChats.set(peer, { min: false });
+  });
+}
+
+function refresh() {
+  if (!me) return;
+  notify();
+  drawChats();
+  drawContacts();
+  if (me.role === "patient") {
+    drawMyBookings();
+    if (!$("overlay").hidden && curDate) drawTimes();
+  } else drawPatients();
+}
+
+// Нөгөө табд өөрчлөлт орвол шууд шинэчилнэ
+addEventListener("storage", e => { if (e.key === KEY) refresh(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+
+drawAuth();
+try { me = JSON.parse(sessionStorage.getItem("me")); } catch (e) {}
+if (me && (me.role === "doctor" ? doctor(me.id) : load().users.some(u => u.id === me.id))) start();
+else me = null;
+</script>
+<script src="extras.js"></script>
+<script src="dashboard.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>

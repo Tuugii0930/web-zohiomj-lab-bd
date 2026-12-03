@@ -1,0 +1,112 @@
+:root{--blue:#0b6e99;--dark:#08384f;--bg:#eef5f8;--line:#d5e3ea;--green:#1e9e5a;--red:#d93a3a}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Segoe UI",Arial,sans-serif;background:var(--bg);color:#1c2b33;min-height:100vh;padding-bottom:90px}
+[hidden]{display:none!important}
+button{font:inherit;cursor:pointer;border:0;border-radius:8px}
+button:disabled{cursor:not-allowed}
+input,select{font:inherit;width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.btn{background:var(--blue);color:#fff;padding:10px 18px;font-weight:600}
+.btn.light{background:#e2eef4;color:var(--dark)}
+.btn.small{padding:6px 12px;font-size:13px}
+
+/* Нэвтрэх */
+#auth{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(135deg,var(--dark),var(--blue));margin-bottom:-90px}
+.auth-box{background:#fff;border-radius:16px;padding:28px;width:100%;max-width:400px;box-shadow:0 20px 50px #0005}
+.auth-box h1{font-size:22px;color:var(--dark);text-align:center;margin-bottom:18px}
+.tabs{display:flex;gap:6px;background:var(--bg);padding:5px;border-radius:10px;margin-bottom:16px}
+.tabs button{flex:1;padding:9px;background:transparent}
+.tabs button.on{background:#fff;font-weight:700;box-shadow:0 1px 4px #0002}
+form{display:flex;flex-direction:column;gap:10px}
+.link{background:none;color:var(--blue);margin-top:12px;width:100%;text-decoration:underline}
+.err{color:var(--red);font-size:14px;min-height:18px}
+.hint{font-size:13px;color:#60737d;margin-top:10px;line-height:1.5}
+
+/* Үндсэн */
+header{background:var(--dark);color:#fff;padding:14px 24px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header b{font-size:19px}
+header div{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+main{max-width:1000px;margin:0 auto;padding:24px 16px}
+h2{margin:8px 0 14px;color:var(--dark)}
+h3{margin:18px 0 10px;font-size:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;margin-bottom:24px}
+.card{background:#fff;border:2px solid var(--line);border-radius:14px;padding:18px;text-align:left;color:inherit}
+button.card:hover,.card.on{border-color:var(--blue)}
+.card.on{background:#e3f3fa}
+.card .icon{font-size:32px;display:block;margin-bottom:8px}
+.card strong{display:block;margin-bottom:4px}
+.card span.sub{font-size:14px;color:#60737d}
+.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border:0}
+.row .acts{display:flex;gap:8px}
+
+/* Цаг авах цонх */
+.overlay{position:fixed;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;padding:14px;z-index:20}
+.modal{background:#fff;border-radius:16px;padding:22px;width:100%;max-width:480px;max-height:92vh;overflow:auto}
+.modal-head{display:flex;justify-content:space-between;gap:10px}
+.x{background:none;font-size:22px;line-height:1;color:inherit}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center}
+.days small{color:#60737d}
+.days button{padding:9px 0;background:var(--bg)}
+.days button.on{background:var(--blue);color:#fff}
+.days button:disabled{opacity:.35}
+.times{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.times button{padding:10px 0;color:#fff;background:var(--green)}
+.times button.busy{background:var(--red)}
+.times button.mine{background:var(--blue)}
+.times button.past{background:#a9b6bd}
+.times button.on{outline:4px solid #f5b400}
+.legend{display:flex;gap:14px;font-size:13px;margin-top:10px;flex-wrap:wrap}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px}
+
+/* Чат */
+#dock{position:fixed;right:16px;bottom:16px;display:flex;align-items:flex-end;gap:10px;z-index:30}
+#windows{display:flex;align-items:flex-end;gap:10px}
+.win{width:290px;background:#fff;border-radius:12px;box-shadow:0 8px 30px #0004;overflow:hidden;display:flex;flex-direction:column}
+.win-head{background:var(--blue);color:#fff;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer}
+.win-head span{flex:1;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.win.min .msgs,.win.min form{display:none}
+.msgs{height:270px;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:7px;background:#f7fafb}
+.msg{max-width:80%;padding:8px 11px;border-radius:12px;background:#e4ecf0;align-self:flex-start;font-size:14px;overflow-wrap:anywhere}
+.msg.me{align-self:flex-end;background:var(--blue);color:#fff}
+.msg small{display:block;font-size:10px;opacity:.7;margin-top:3px}
+.win form{flex-direction:row;padding:8px;gap:6px;border-top:1px solid var(--line)}
+.win form input{padding:8px;min-width:0}
+#launch{position:relative;width:60px;height:60px;border-radius:50%;background:var(--dark);color:#fff;font-size:26px;box-shadow:0 6px 18px #0005;flex:none}
+.badge{background:var(--red);color:#fff;border-radius:20px;font-size:12px;padding:1px 7px;font-weight:700}
+#launch .badge{position:absolute;top:-4px;right:-4px}
+#contacts{position:fixed;right:16px;bottom:86px;width:290px;max-height:60vh;overflow:auto;background:#fff;border-radius:12px;box-shadow:0 8px 30px #0004;padding:8px;z-index:31}
+#contacts button{display:flex;justify-content:space-between;width:100%;text-align:left;background:none;padding:11px;color:inherit}
+#contacts button:hover{background:var(--bg)}
+#toasts{position:fixed;top:16px;right:16px;display:flex;flex-direction:column;gap:8px;z-index:40;max-width:320px}
+.toast{background:#fff;border-left:5px solid var(--green);border-radius:8px;box-shadow:0 6px 20px #0003;padding:12px 16px;font-size:14px;cursor:pointer;overflow-wrap:anywhere}
+
+@media(max-width:700px){
+ .win{width:calc(100vw - 32px)}
+ #dock{flex-direction:column;align-items:flex-end}
+ .times{grid-template-columns:repeat(3,1fr)}
+}
+
+/* ===== Нэмэлт загвар ===== */
+header{position:sticky;top:0;z-index:10;background:linear-gradient(90deg,var(--dark),var(--blue));box-shadow:0 3px 14px #0003}
+.btn,.card,.days button,.times button,.tabs button,#launch,input,select{transition:transform .18s,box-shadow .18s,border-color .18s,filter .18s,background-color .18s}
+.btn:hover:not(:disabled){filter:brightness(1.1);transform:translateY(-1px);box-shadow:0 5px 12px #0b6e9944}
+.btn:disabled{opacity:.5}
+input:focus,select:focus{outline:0;border-color:var(--blue);box-shadow:0 0 0 3px #0b6e9933}
+button:focus-visible{outline:3px solid #f5b400;outline-offset:2px}
+h2{position:relative;padding-left:14px}
+h2::before{content:"";position:absolute;left:0;top:3px;bottom:3px;width:5px;border-radius:4px;background:var(--blue)}
+.card{box-shadow:0 2px 8px #08384f12}
+button.card:hover{transform:translateY(-4px);box-shadow:0 12px 24px #08384f26}
+.card .icon{width:58px;height:58px;display:flex;align-items:center;justify-content:center;background:#e3f3fa;border-radius:50%}
+.card.on .icon{background:#fff}
+.panel{box-shadow:0 2px 8px #08384f12}
+.days button:hover:not(:disabled):not(.on){background:#cfe6f1}
+.times button:hover:not(:disabled){transform:scale(1.06);filter:brightness(1.08)}
+#launch:hover{transform:scale(1.1)}
+.win-head{background:linear-gradient(90deg,var(--dark),var(--blue))}
+.auth-box,.modal,.win,.toast{animation:up .3s ease}
+#doctorSection:not([hidden]){animation:up .35s ease}
+.overlay{backdrop-filter:blur(3px)}
+@keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
