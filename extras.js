@@ -10,7 +10,7 @@ document.body.insertAdjacentHTML("afterbegin", `
   <div class="nav"><b>🏥 Эрүүл Амьдрал эмнэлэг</b><div class="tools"></div></div>
   <div class="hero">
     <div><h1>Таны эрүүл мэнд, нэг товшилтын зайд</h1>
-    <p>6 тасгийн 30 эмчээс сонгож, цагаа онлайнаар аваад эмчтэйгээ шууд чатлаарай.</p>
+    <p>6 тасгийн эмч нараас сонгож, цагаа онлайнаар аваад эмчтэйгээ шууд чатлаарай.</p>
     <button class="btn" id="enter">Цаг авах →</button></div>
     <div class="scene"><canvas id="heart"></canvas><div class="orbit" id="orbit">
       <span style="left:4%;top:12%">🩺</span><span style="right:6%;top:8%;animation-delay:-1s">💊</span>
@@ -155,7 +155,7 @@ document.querySelector("header > div").insertAdjacentHTML("afterbegin", toolsHTM
 
 const EN = {
  "Эрүүл Амьдрал эмнэлэг":"Healthy Life Hospital","Таны эрүүл мэнд, нэг товшилтын зайд":"Your health, one click away",
- "6 тасгийн 30 эмчээс сонгож, цагаа онлайнаар аваад эмчтэйгээ шууд чатлаарай.":"Choose from 30 doctors in 6 departments, book online and chat with your doctor.",
+ "6 тасгийн эмч нараас сонгож, цагаа онлайнаар аваад эмчтэйгээ шууд чатлаарай.":"Choose from doctors in 6 departments, book online and chat with your doctor.",
  "Цаг авах →":"Book now →","Өвчтөн":"Patient","Эмч":"Doctor","Нэвтрэх":"Sign in","Бүртгүүлэх":"Register","Шинээр бүртгүүлэх":"Create account",
  "Бүртгэлтэй юу? Нэвтрэх":"Have an account? Sign in","Гарах":"Sign out","Тасгаа сонгоно уу":"Choose a department","Миний авсан цагууд":"My appointments",
  "Миний өвчтөнүүд":"My patients","Одоогоор авсан цаг алга.":"No appointments yet.","Дотор":"Internal medicine","Зүрх судас":"Cardiology","Шүд":"Dentistry",

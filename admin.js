@@ -32,13 +32,39 @@ $("doctorView").insertAdjacentHTML("afterend", `
   <div class="panel"><h3>Тасаг тус бүрийн захиалга</h3><div class="chart" id="aChart"></div></div>
   <div class="tabs atabs"><button data-tab="b" class="on">Захиалга</button><button data-tab="p">Өвчтөн</button><button data-tab="d">Эмч</button></div>
   <input id="aSearch" type="search" placeholder="Нэр, утас, огноогоор хайх..." aria-label="Хайх">
+  <form class="panel" id="addDoc" hidden>
+    <h3>Шинэ эмч нэмэх</h3>
+    <input id="nName" placeholder="Эмчийн овог нэр" maxlength="60">
+    <select id="nDept" aria-label="Тасаг"></select>
+    <input id="nPhone" placeholder="Утасны дугаар (8 орон)" inputmode="numeric" maxlength="8">
+    <div class="err" id="nErr"></div>
+    <button class="btn">Эмч нэмэх</button>
+  </form>
   <div class="panel" id="aList"></div>
 </main>`);
 let aTab = "b";
+$("nDept").innerHTML = DEPTS.map(d => `<option value="${d.id}">${d.name}</option>`).join("");
+// Эмчийн жагсаалт өөрчлөгдөхөд дэлгэцийг шинэчилнэ
+function updateDoctors() {
+  syncDoctors();
+  document.querySelectorAll("[data-go]").forEach(c => c.querySelector("small").textContent = activeDocs().filter(d => d.dept === c.dataset.go).length + " эмч");
+}
+$("addDoc").onsubmit = e => {
+  e.preventDefault();
+  const name = $("nName").value.trim().replace(/\s+/g, " "), phone = $("nPhone").value.trim(), dept = DEPTS.find(d => d.id === $("nDept").value);
+  if (name.length < 2) return $("nErr").textContent = "Эмчийн нэрийг оруулна уу.";
+  if (!/^\d{8}$/.test(phone)) return $("nErr").textContent = "Утасны дугаар 8 оронтой тоо байна.";
+  if (activeDocs().some(d => d.phone === phone)) return $("nErr").textContent = "Энэ дугаартай эмч байна.";
+  const db = load();
+  (db.addedDocs = db.addedDocs || []).push({ id: "x" + Date.now(), name, phone, dept: dept.id, deptName: dept.name });
+  save(db); updateDoctors();
+  $("addDoc").reset(); $("nErr").textContent = "";
+  toast(`✅ ${name} эмчийг нэмлээ.`); drawAdmin();
+};
 function drawAdmin() {
   const db = load(), q = $("aSearch").value.trim().toLowerCase();
   const all = [...db.bookings, ...(db.cancelled || [])].sort(byTime).reverse();
-  $("aStats").innerHTML = [["Нийт өвчтөн", db.users.length], ["Нийт эмч", DOCTORS.length], ["Идэвхтэй захиалга", db.bookings.filter(b => b.status !== "done" && when(b) >= new Date()).length], ["Цуцлагдсан", (db.cancelled || []).length]]
+  $("aStats").innerHTML = [["Нийт өвчтөн", db.users.length], ["Нийт эмч", activeDocs().length], ["Идэвхтэй захиалга", db.bookings.filter(b => b.status !== "done" && when(b) >= new Date()).length], ["Цуцлагдсан", (db.cancelled || []).length]]
     .map(([t, v]) => `<div class="stat"><b>${v}</b>${t}</div>`).join("");
   const counts = DEPTS.map(d => db.bookings.filter(b => doctor(b.doc).dept === d.id).length), max = Math.max(1, ...counts);
   $("aChart").innerHTML = DEPTS.map((d, i) => `<div><b>${counts[i]}</b><i style="height:${counts[i] / max * 80 + 4}px"></i><small>${d.icon} ${d.name}</small></div>`).join("");
@@ -52,7 +78,9 @@ function drawAdmin() {
   });
   else if (aTab === "p") rows = db.users.map(u => [`${u.name} ${u.phone}`, `<div><b>${esc(u.name)}</b><br>📞 ${esc(u.phone)} · Захиалга: ${db.bookings.filter(b => b.patient === u.id).length}</div>
       <div class="acts"><button class="btn light small" data-a="remove" data-id="${u.id}">Устгах</button></div>`]);
-  else rows = DOCTORS.map(d => [`${d.name} ${d.phone} ${d.deptName}`, `<div><b>${d.name}</b> · ${d.deptName}<br>📞 ${d.phone} · Захиалга: ${db.bookings.filter(b => b.doc === d.id).length}</div><div class="stars">${rating(d.id)}</div>`]);
+  else rows = DOCTORS.map(d => [`${d.name} ${d.phone} ${d.deptName}`, `<div><b>${esc(d.name)}</b> · ${d.deptName}${d.removed ? ' <span class="pill cancel">Хасагдсан</span>' : ""}<br>📞 ${esc(d.phone)} · Захиалга: ${db.bookings.filter(b => b.doc === d.id).length}<span class="stars">${rating(d.id)}</span></div>
+      <div class="acts"><button class="btn light small" data-a="${d.removed ? "restore" : "drop"}" data-id="${d.id}">${d.removed ? "Сэргээх" : "Хасах"}</button></div>`]);
+  $("addDoc").hidden = aTab !== "d";
   $("aList").innerHTML = rows.filter(r => match(r[0])).map(r => `<div class="row">${r[1]}</div>`).join("") || "<p>Илэрц алга.</p>";
 }
 $("aSearch").oninput = drawAdmin;
@@ -65,6 +93,20 @@ $("adminView").querySelector(".atabs").onclick = e => {
 $("aList").onclick = e => {
   const a = e.target.closest("[data-a]"); if (!a) return;
   const db = load(), id = a.dataset.id, act = a.dataset.a;
+  if (act === "drop" || act === "restore") {
+    const d = doctor(id);
+    if (act === "drop") {
+      if (!confirm(`${d.name} эмчийг хасах уу? Ирээдүйн захиалгууд цуцлагдана.`)) return;
+      (db.removedDocs = db.removedDocs || []).push(id);
+      const gone = db.bookings.filter(b => b.doc === id && b.status !== "done" && when(b) >= new Date());
+      db.bookings = db.bookings.filter(b => !gone.includes(b));
+      gone.forEach(b => {
+        (db.cancelled = db.cancelled || []).push({ ...b, status: "cancelled" });
+        note(db, b.patient, `${d.name} эмч хасагдсан тул ${b.date} ${b.time} цаг цуцлагдлаа.`);
+      });
+    } else db.removedDocs = db.removedDocs.filter(x => x !== id);
+    save(db); updateDoctors(); return drawAdmin();
+  }
   if (act === "remove") {
     if (!confirm("Энэ өвчтөн болон түүний бүх мэдээллийг устгах уу?")) return;
     db.users = db.users.filter(u => u.id !== id);
@@ -91,12 +133,20 @@ const startAll = start;
 start = function () { if (me.role === "admin") { showAdmin(); scrollTo(0, 0); } else startAll(); };
 const refreshAll = refresh;
 refresh = function () {
+  updateDoctors();
   if (!me) return;
   if (me.role === "admin") return drawAdmin();
   // Админ устгасан өвчтөнийг системээс гаргана
   if (me.role === "patient" && !load().users.some(u => u.id === me.id)) { sessionStorage.removeItem("me"); me = null; return location.reload(); }
+  if (me.role === "doctor" && doctor(me.id).removed) { sessionStorage.removeItem("me"); me = null; return location.reload(); }
+  if (me.role === "patient") {
+    if (!$("overlay").hidden && curDoc && doctor(curDoc).removed) $("overlay").hidden = true;
+    drawDepts(); filterDoctors();
+  }
   refreshAll();
 };
-Object.assign(EN, { "Админ":"Admin","Админы самбар":"Admin dashboard","Тасаг тус бүрийн захиалга":"Bookings by department","Захиалга":"Bookings","Нийт эмч":"Total doctors","Идэвхтэй захиалга":"Active bookings","Устгах":"Delete","Илэрц алга.":"No results." });
+Object.assign(EN, { "Админ":"Admin","Админы самбар":"Admin dashboard","Тасаг тус бүрийн захиалга":"Bookings by department","Захиалга":"Bookings","Нийт эмч":"Total doctors","Идэвхтэй захиалга":"Active bookings","Устгах":"Delete","Илэрц алга.":"No results.","Шинэ эмч нэмэх":"Add a doctor","Эмч нэмэх":"Add doctor","Хасах":"Remove","Сэргээх":"Restore","Хасагдсан":"Removed" });
+for (let i = 0; i <= 99; i++) EN[i + " эмч"] = i + " doctors";
+updateDoctors();
 translate();
-try { const s = JSON.parse(sessionStorage.getItem("me")); if (s && s.role === "admin") { me = s; start(); } } catch (e) {}
+try { const s = JSON.parse(sessionStorage.getItem("me")); if (s && s.role === "admin") { me = s; start(); } else if (me) refresh(); } catch (e) {}

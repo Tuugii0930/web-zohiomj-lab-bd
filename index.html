@@ -102,6 +102,23 @@ DEPTS.forEach((d, i) => d.docs.forEach((name, j) => DOCTORS.push({
 const TIMES = ["09:00","09:30","10:00","10:30","11:00","11:30","14:00","14:30","15:00","15:30","16:00","16:30"];
 const MONTHS = ["1","2","3","4","5","6","7","8","9","10","11","12"].map(m => m + "-р сар");
 
+const activeDocs = () => DOCTORS.filter(d => !d.removed);
+// Админы нэмсэн, хассан эмч нарыг жагсаалтад тусгана
+function syncDoctors() {
+  const db = load();
+  (db.addedDocs || []).forEach(a => { if (!DOCTORS.some(d => d.id === a.id)) DOCTORS.push({ ...a }); });
+  DOCTORS.forEach(d => d.removed = (db.removedDocs || []).includes(d.id));
+  fillDoctorSelect();
+}
+function fillDoctorSelect() {
+  const sel = $("fDoctor"), value = sel.value;
+  sel.innerHTML = '<option value="">Эмчийн нэрээ сонгоно уу</option>' +
+    DEPTS.map(d => `<optgroup label="${d.name}">` +
+      activeDocs().filter(x => x.dept === d.id).map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join("") +
+      "</optgroup>").join("");
+  sel.value = value;
+}
+
 // ===== Туслах функцууд =====
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -128,11 +145,6 @@ const openChats = new Map();   // peerId -> {min}
 let seen = new Set();          // мэдэгдэл өгсөн мессежүүд
 
 // ===== Нэвтрэх / бүртгүүлэх =====
-$("fDoctor").innerHTML = '<option value="">Эмчийн нэрээ сонгоно уу</option>' +
-  DEPTS.map(d => `<optgroup label="${d.name}">` +
-    DOCTORS.filter(x => x.dept === d.id).map(x => `<option value="${x.id}">${x.name}</option>`).join("") +
-    "</optgroup>").join("");
-
 function drawAuth() {
   const p = role === "patient";
   $("tabP").classList.toggle("on", p);
@@ -156,7 +168,7 @@ $("authForm").onsubmit = e => {
   const pass = $("fPass").value;
   if (role === "doctor") {
     const d = doctor($("fDoctor").value);
-    if (!d) return fail("Эмчээ сонгоно уу.");
+    if (!d || d.removed) return fail("Эмчээ сонгоно уу.");
     if (pass !== "1234") return fail("Нууц үг буруу байна.");
     return login({ role: "doctor", id: d.id });
   }
@@ -204,7 +216,7 @@ function start() {
 // ===== Өвчтөн: тасаг, эмч =====
 function drawDepts() {
   $("depts").innerHTML = DEPTS.map(d =>
-    `<button class="card ${curDept === d.id ? "on" : ""}" data-dept="${d.id}"><span class="icon">${d.icon}</span><strong>${d.name}</strong><span class="sub">5 эмч</span></button>`).join("");
+    `<button class="card ${curDept === d.id ? "on" : ""}" data-dept="${d.id}"><span class="icon">${d.icon}</span><strong>${d.name}</strong><span class="sub">${activeDocs().filter(x => x.dept === d.id).length} эмч</span></button>`).join("");
 }
 $("depts").onclick = e => {
   const b = e.target.closest("[data-dept]"); if (!b) return;
@@ -212,7 +224,7 @@ $("depts").onclick = e => {
   drawDepts();
   $("doctorSection").hidden = false;
   $("deptTitle").textContent = DEPTS.find(d => d.id === curDept).name + " тасгийн эмч нар";
-  $("doctors").innerHTML = DOCTORS.filter(d => d.dept === curDept).map(d =>
+  $("doctors").innerHTML = activeDocs().filter(d => d.dept === curDept).map(d =>
     `<button class="card" data-doc="${d.id}"><span class="icon">🧑‍⚕️</span><strong>${d.name}</strong><span class="sub">📞 ${d.phone}</span></button>`).join("");
   $("doctorSection").scrollIntoView({ behavior: "smooth" });
 };
@@ -459,6 +471,7 @@ function refresh() {
 addEventListener("storage", e => { if (e.key === KEY) refresh(); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
 
+syncDoctors();
 drawAuth();
 try { me = JSON.parse(sessionStorage.getItem("me")); } catch (e) {}
 if (me && (me.role === "doctor" ? doctor(me.id) : load().users.some(u => u.id === me.id))) start();

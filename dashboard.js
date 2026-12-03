@@ -32,7 +32,7 @@ const score = id => { const r = (load().ratings || []).filter(x => x.doc === id)
 function filterDoctors() {
   const q = $("search").value.trim().toLowerCase(), sort = $("sort").value;
   if (!q && !curDept) { $("doctorSection").hidden = true; return; }
-  const list = DOCTORS.filter(d => q ? (d.name + " " + d.deptName).toLowerCase().includes(q) : d.dept === curDept);
+  const list = activeDocs().filter(d => q ? (d.name + " " + d.deptName).toLowerCase().includes(q) : d.dept === curDept);
   if (sort === "name") list.sort((a, b) => a.name.localeCompare(b.name, "mn"));
   if (sort === "rate") list.sort((a, b) => score(b.id) - score(a.id));
   $("doctorSection").hidden = false;
