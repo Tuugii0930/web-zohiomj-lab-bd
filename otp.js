@@ -1,7 +1,7 @@
 // ===== Нэвтрэх үеийн хамгаалалтын код (Sent.dm, Cloudflare Worker-оор) =====
 // Worker-ийн хаягаа энд тавина. Хоосон бол кодгүйгээр нэвтэрнэ.
 // АНХААР: Sent.dm API key-г энэ файлд ХЭЗЭЭ Ч бүү бич.
-const OTP_URL = "";
+const OTP_URL = "https://hospital-otp.baatarsuhtuguldur5.workers.dev";
 
 document.body.insertAdjacentHTML("beforeend", `
 <div class="overlay" id="otpBox" hidden>
