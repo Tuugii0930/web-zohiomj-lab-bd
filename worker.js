@@ -25,7 +25,7 @@ export default {
       const res = await fetch("https://api.sent.dm/v3/messages", {
         method: "POST",
         headers: { "x-api-key": env.SENT_API_KEY, "Content-Type": "application/json" },
-        body: JSON.stringify({ to: ["+976" + d.phone], channel: ["sms"], template: { id: env.TEMPLATE_ID, parameters: { code } }, sandbox: !live })
+   body: JSON.stringify({ to: ["+976" + d.phone], channel: ["sms"], template: { id: env.TEMPLATE_ID, parameters: { [env.CODE_PARAM || "code"]: code } }, sandbox: !live })
       });
       return res.ok ? reply(202, { ok: true }) : reply(502, { error: "Мессеж илгээж чадсангүй." });
     }
