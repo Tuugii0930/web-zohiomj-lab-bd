@@ -10,7 +10,7 @@ function statusOf(b) {
   if (when(b) < new Date()) return ["past", "Хугацаа өнгөрсөн"];
   return b.status === "confirmed" ? ["ok", "Баталгаажсан"] : ["wait", "Хүлээгдэж буй"];
 }
-const pill = b => { const [c, t] = statusOf(b); return `<span class="pill ${c}">${t}</span>`; };
+const pill = b => { const [c, t] = statusOf(b); return `<span class="pill ${c}">${t}</span>` + (b.paid ? ` <span class="pill done">${b.paid.toLocaleString("en-US")}₮ төлсөн (туршилт)</span>` : ""); };
 function note(db, to, text) { (db.notes = db.notes || []).push({ to, text, at: stamp(), read: false }); }
 
 // --- Самбарын бүтэц ---
