@@ -127,3 +127,4 @@ header .ghost{position:relative;background:#ffffff26;color:#fff}
 #aChart small{text-align:center;overflow-wrap:anywhere}
 #addDoc{margin-bottom:14px}
 #addDoc h3{margin-top:0}
+.banks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
